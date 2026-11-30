@@ -64,7 +64,8 @@ $config['refresh_token_key'] = getenv('REFRESH_TOKEN_KEY') ?: '';
 
 $config['allow_origin'] = [
     'http://localhost:5173',
-    'https://lavalust-arban-frontend.onrender.com'
+    'https://lavalust-arban-frontend.onrender.com',
+    'https://lab-6frontend.onrender.com'
 ];
 
 /*
