@@ -10,6 +10,7 @@ $database['main'] = array(
     'database'  => getenv('DB_NAME') ?: '', 
     'charset'   => 'utf8mb4', 
     'dbprefix'  => '', 
+    'ssl_ca'    => getenv('DB_SSL_CA') ?: '',
     'path'      => '' 
 ); 
  

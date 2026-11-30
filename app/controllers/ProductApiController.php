@@ -16,6 +16,55 @@ class ProductApiController extends Controller
         $this->api->require_jwt();
     }
 
+    private function product_data(array $input)
+    {
+        $product_name = $input['product_name'] ?? '';
+        $description = $input['description'] ?? '';
+        $price = $input['price'] ?? null;
+        $quantity = filter_var(
+            $input['quantity'] ?? null,
+            FILTER_VALIDATE_INT
+        );
+
+        if (!is_string($product_name) || trim($product_name) === '') {
+            $this->api->respond_error('Product name is required.', 400);
+        }
+
+        if ($description === null) {
+            $description = '';
+        }
+
+        if (!is_string($description)) {
+            $this->api->respond_error('Description must be text.', 400);
+        }
+
+        if (
+            !is_numeric($price) ||
+            !is_finite((float) $price) ||
+            (float) $price < 0 ||
+            (float) $price > 99999999.99
+        ) {
+            $this->api->respond_error(
+                'Price must be between 0 and 99999999.99.',
+                400
+            );
+        }
+
+        if ($quantity === false || $quantity < 0 || $quantity > 4294967295) {
+            $this->api->respond_error(
+                'Quantity must be a non-negative whole number.',
+                400
+            );
+        }
+
+        return [
+            'product_name' => trim($product_name),
+            'description' => trim($description),
+            'price' => (float) $price,
+            'quantity' => $quantity
+        ];
+    }
+
     public function index()
     {
         $this->api->require_method('GET');
@@ -54,30 +103,19 @@ class ProductApiController extends Controller
         $this->api->require_method('POST');
         $this->authenticate();
 
-        $input = $this->api->body();
+        $data = $this->product_data($this->api->body());
+        $id = $this->ProductModel->insert($data);
 
-        $data = [
-            'product_name' => trim($input['product_name'] ?? ''),
-            'description'  => trim($input['description'] ?? ''),
-            'price'        => $input['price'] ?? 0,
-            'quantity'     => $input['quantity'] ?? 0
-        ];
-
-        if ($data['product_name'] === '') {
-            $this->api->respond_error(
-                'Product name is required.',
-                400
-            );
-
-            return;
+        if (!$id) {
+            $this->api->respond_error('Product could not be created.', 500);
         }
 
-        $this->ProductModel->insert($data);
+        $product = $this->ProductModel->find($id);
 
         $this->api->respond([
             'status' => true,
             'message' => 'Product created successfully.',
-            'data' => $data
+            'data' => $product
         ], 201);
     }
 
@@ -97,30 +135,15 @@ class ProductApiController extends Controller
             return;
         }
 
-        $input = $this->api->body();
-
-        $data = [
-            'product_name' => trim($input['product_name'] ?? ''),
-            'description'  => trim($input['description'] ?? ''),
-            'price'        => $input['price'] ?? 0,
-            'quantity'     => $input['quantity'] ?? 0
-        ];
-
-        if ($data['product_name'] === '') {
-            $this->api->respond_error(
-                'Product name is required.',
-                400
-            );
-
-            return;
-        }
+        $data = $this->product_data($this->api->body());
 
         $this->ProductModel->update($id, $data);
+        $product = $this->ProductModel->find($id);
 
         $this->api->respond([
             'status' => true,
             'message' => 'Product updated successfully.',
-            'data' => $data
+            'data' => $product
         ]);
     }
 

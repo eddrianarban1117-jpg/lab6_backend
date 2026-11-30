@@ -243,7 +243,10 @@ class Database {
             : null;
 
         // Aiven MySQL SSL certificate path
-        $ca_file = dirname(dirname(__DIR__)) . DIRECTORY_SEPARATOR . 'ca.pem';
+        $ca_file = $database_config['ssl_ca'] ?? '';
+        if ($ca_file === '') {
+            $ca_file = dirname(dirname(__DIR__)) . DIRECTORY_SEPARATOR . 'ca.pem';
+        }
 
         switch ($driver) {
             case 'mysql':

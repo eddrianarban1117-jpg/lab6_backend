@@ -100,8 +100,25 @@ $router->get('/products/delete/{id}', 'ProductController::delete')
 // OPTIONS - CORS Preflight
 $router->options('/api/login', 'ApiAuthController::login');
 
+// GET - Return a JSON method error for unsupported login requests
+$router->get('/api/login', 'ApiAuthController::login');
+
 // POST - API Login
 $router->post('/api/login', 'ApiAuthController::login');
+
+// OPTIONS - Token refresh and logout preflight
+$router->options('/api/refresh', 'ApiAuthController::refresh');
+$router->options('/api/logout', 'ApiAuthController::logout');
+
+// GET - Return JSON method errors for unsupported token requests
+$router->get('/api/refresh', 'ApiAuthController::refresh');
+$router->get('/api/logout', 'ApiAuthController::logout');
+
+// POST - Rotate refresh and access tokens
+$router->post('/api/refresh', 'ApiAuthController::refresh');
+
+// POST - Revoke refresh token
+$router->post('/api/logout', 'ApiAuthController::logout');
 
 
 // ==========================================================
@@ -126,10 +143,12 @@ $router->get('/api/products/{id}', 'ProductApiController::show')
        ->where_number('id');
 
 // PUT - Update product
-$router->put('/api/products/{id}', 'ProductApiController::update');
+$router->put('/api/products/{id}', 'ProductApiController::update')
+       ->where_number('id');
 
 // DELETE - Delete product
-$router->delete('/api/products/{id}', 'ProductApiController::delete');
+$router->delete('/api/products/{id}', 'ProductApiController::delete')
+       ->where_number('id');
 
 
 // ==========================================================

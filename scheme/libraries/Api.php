@@ -209,21 +209,25 @@ class Api
      *
      * @return void
      */
-    public function body()
+    public function body(bool $sanitize = true)
     {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
 
         if (stripos($contentType, 'application/json') !== false) {
             $input = json_decode(file_get_contents('php://input'), true);
-            return is_array($input) ? $this->sanitize_input($input) : [];
+            return is_array($input)
+                ? ($sanitize ? $this->sanitize_input($input) : $input)
+                : [];
         }
 
         if ($_POST) {
-            return $this->sanitize_input($_POST);
+            return $sanitize ? $this->sanitize_input($_POST) : $_POST;
         }
 
         parse_str(file_get_contents('php://input'), $formData);
-        return $this->sanitize_input($formData ?? []);
+        $formData = $formData ?? [];
+
+        return $sanitize ? $this->sanitize_input($formData) : $formData;
     }
 
     /**
@@ -496,7 +500,7 @@ class Api
         $token = $this->get_bearer_token();
         $payload = $this->validate_jwt($token ?? '');
 
-        if (!$payload) {
+        if (!$payload || ($payload['type'] ?? '') !== 'access') {
             $this->respond_error('Unauthorized', 401);
         }
 
@@ -519,6 +523,7 @@ class Api
         $scopes = $user_data['scopes'] ?? ['read'];
 
         $access_payload = [
+            'type'  => 'access',
             'sub'   => $user_id,
             'role'  => $user_data['role'] ?? 'user',
             'scopes'=> $scopes,
@@ -527,6 +532,8 @@ class Api
         $refresh_payload = [
             'sub'  => $user_id,
             'type' => 'refresh',
+            'role' => $user_data['role'] ?? 'user',
+            'scopes' => $scopes,
             'jti'  => bin2hex(random_bytes(16)),
         ];
 
@@ -583,9 +590,14 @@ class Api
         // Revoke old + rotate (best practice)
         $this->revoke_refresh_token($refresh_token);
 
-        $new_tokens = $this->issue_tokens(['id' => $payload['sub']]);
+        $new_tokens = $this->issue_tokens([
+            'id' => $payload['sub'],
+            'role' => $payload['role'] ?? 'user',
+            'scopes' => $payload['scopes'] ?? ['read']
+        ]);
 
         $this->respond([
+            'status' => true,
             'message' => 'Tokens refreshed successfully',
             'tokens'  => $new_tokens
         ]);
